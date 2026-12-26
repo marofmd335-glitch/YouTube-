@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YT AI Assistant - Maruf Edition</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #22c55e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 16px;
+      background: var(--bg); color: var(--text);
+      display: flex; justify-content: center;
+    }
+    .app { width: 100%; max-width: 540px; }
+    .header { text-align: center; margin-bottom: 16px; }
+    .header h1 { margin: 0; font-size: 22px; color: var(--accent); }
+    .header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input, textarea, select {
+      width: 100%; padding: 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f172a;
+      color: var(--text); font-size: 14px; margin-bottom: 10px;
+    }
+    button {
+      width: 100%; padding: 12px; border: none; border-radius: 8px;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      background: var(--accent); color: #0f172a;
+    }
+    button.copy-btn {
+      background: var(--accent2); margin-top: 8px; padding: 8px; font-size: 13px;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    pre {
+      white-space: pre-wrap; word-wrap: break-word;
+      background: #0f172a; padding: 12px; border-radius: 8px;
+      border: 1px solid var(--border); font-size: 13px; line-height: 1.5;
+      margin: 0; max-height: 420px; overflow-y: auto;
+    }
+    .status { font-size: 12px; color: var(--muted); margin-top: 6px; text-align: center; }
+    details summary { cursor: pointer; font-size: 13px; color: var(--accent); margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>YouTube AI Assistant</h1>
+      <p>টপিক দিন → স্ক্রিপ্ট, টাইটেল, ডেসক্রিপশন ও এডিট গাইড রেডি</p>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>⚙️ AI API Settings (ঐচ্ছিক - Gemini API Key)</summary>
+        <label>Gemini API Key (শুধু আপনার ব্রাউজারেই সেভ থাকবে)</label>
+        <input type="password" id="apiKey" placeholder="AIza... (না দিলে অফলাইন টেমপ্লেট চলবে)" />
+      </details>
+
+      <label>ভিডিওর টপিক বা আইডিয়া</label>
+      <textarea id="topic" rows="3" placeholder="যেমন: Why airplanes leave white lines in the sky"></textarea>
+
+      <label>টার্গেট অডিয়েন্স / ফরম্যাট</label>
+      <select id="format">
+        <option value="USA Shorts (45-60s, English)">USA Shorts (45-60s, English)</option>
+        <option value="USA Psychology / Discipline Shorts">USA Psychology / Discipline Shorts</option>
+        <option value="Bangla Shorts / Motivation">Bangla Shorts / Motivation</option>
+      </select>
+
+      <button id="genBtn" onclick="generatePackage()">প্যাকেজ তৈরি করুন</button>
+      <div id="status" class="status"></div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none;">
+      <label>রেডি কনটেন্ট প্যাকেজ:</label>
+      <pre id="output"></pre>
+      <button class="copy-btn" onclick="copyOutput()">সবকিছু কপি করুন</button>
+    </div>
+  </div>
+
+  <script>
+    const keyInput = document.getElementById('apiKey');
+    keyInput.value = localStorage.getItem('yt_ai_key') || '';
+    keyInput.addEventListener('change', () => {
+      localStorage.setItem('yt_ai_key', keyInput.value.trim());
+    });
+
+    async function generatePackage() {
+      const topic = document.getElementById('topic').value.trim();
+      const format = document.getElementById('format').value;
+      const apiKey = keyInput.value.trim();
+      const status = document.getElementById('status');
+      const output = document.getElementById('output');
+      const resultCard = document.getElementById('resultCard');
+      const btn = document.getElementById('genBtn');
+
+      if (!topic) {
+        status.textContent = 'আগে একটি ভিডিওর টপিক লিখুন।';
+        return;
+      }
+
+      btn.disabled = true;
+      status.textContent = 'তৈরি হচ্ছে...';
+
+      const prompt = `You are a YouTube Channel Assistant. Create a high-retention, policy-safe (original, no reused content) video package for:
+Topic: "${topic}"
+Format: "${format}"
+
+Reply strictly with:
+1. Hook (first 2-3 seconds)
+2. Full 45-60s Script
+3. 3 Title Options (Curiosity, Contrast, Direct)
+4. SEO Description (2 lines + 3 hashtags)
+5. Edit Blueprint (cuts every 3-5s, visual cues, subtitle placement)
+6. Posting Window Reminder (check YouTube Studio Audience tab)`;
+
+      if (!apiKey) {
+        // Offline template fallback
+        output.textContent =
+`[অফলাইন টেমপ্লেট মোড - আসল AI উত্তর পেতে Settings-এ Gemini API Key দিন]
+
+1. HOOK (0-3s):
+Most people don't know the real truth about "${topic}"...
+
+2. SCRIPT (45-60s):
+- [0-5s]: Hook line with fast zoom-in.
+- [5-20s]: Explain the core surprising fact about "${topic}".
+- [20-40s]: Add 1 clear example or comparison.
+- [40-55s]: Payoff + quick CTA ("Follow for more daily facts").
+
+3. TITLES (3 Options):
+- Option 1: The Hidden Truth About ${topic}
+- Option 2: Most People Get ${topic} Wrong!
+- Option 3: ${topic} Explained in 45 Seconds
+
+4. DESCRIPTION:
+Discover the surprising facts behind ${topic}. Watch till the end for the biggest takeaway!
+#shorts #facts #viral
+
+5. EDIT BLUEPRINT:
+- প্রতি ৩-৪ সেকেন্ডে ভিজ্যুয়াল/ক্লিপ বদলান।
+- সাবটাইটেল বড়, মাঝখানে/নিরাপদ জোনে (Safe Zone) রাখুন।
+- কপিরাইট-সেফ ব্যাকগ্রাউন্ড মিউজিক ১০-১৫% ভলিউমে দিন।
+
+6. POSTING WINDOW:
+আপলোডের আগে YouTube Studio -> Analytics -> Audience ট্যাব দেখে অ্যাক্টিভ সময়টা মিলিয়ে নিন।`;
+        resultCard.style.display = 'block';
+        status.textContent = 'অফলাইন টেমপ্লেট রেডি!';
+        btn.disabled = false;
+        return;
+      }
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }]
+          })
+        });
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error(data?.error?.message || 'API থেকে উত্তর আসেনি');
+        output.textContent = text;
+        resultCard.style.display = 'block';
+        status.textContent = 'AI প্যাকেজ রেডি!';
+      } catch (err) {
+        status.textContent = 'ত্রুটি: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function copyOutput() {
+      const text = document.getElementById('output').textContent;
+      navigator.clipboard.writeText(text);
+      document.getElementById('status').textContent = 'সবকিছু কপি হয়েছে!';
+    }
+  </script>
+</body>
+</html>
